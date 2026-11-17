@@ -10,7 +10,15 @@
 ### ✨ Added
   -->
 
-<!-- ## [Unreleased] -->
+
+## [0.4.0] - Unreleased
+### ⚠️ Deprecated
+<!-- - `AdminRegistrar._resolve_admin_for` renamed to `AdminRegistrar._get_admin` with back compabillity. Old method marked as deprecated and will be removed at v1.0 -->
+<!-- - `AdminRegistrar._resolve_default_admin_for` renamed to `AdminRegistrar.get_default_admin` with back compabillity. Old method marked as deprecated and will be removed at v1.0 -->
+
+### 📛 Removed
+- "Start %app% registration" log was removed
+
 ## [0.3.1] - 2026-11-17
 ### 🐛 Fixed
 - Fixed "is hidden" detect in making log message in `AdminRegistrar._try_register_on_site`

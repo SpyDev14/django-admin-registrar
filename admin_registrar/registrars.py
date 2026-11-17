@@ -1,5 +1,5 @@
 from functools import wraps
-from typing import Iterable, Iterator, Literal, MutableMapping, MutableSet, TypeVar
+from typing import Callable, Iterable, Iterator, Literal, Mapping, MutableMapping, MutableSet, Sequence, TypeVar
 import logging
 
 from django.contrib.admin import ModelAdmin, options
@@ -14,6 +14,14 @@ from admin_registrar.conf import config as global_conf, Config
 _logger = logging.getLogger(__name__)
 _TInline = TypeVar('_TInline', bound=type[options.InlineModelAdmin])
 
+_app_ready_func_was_called: MutableMapping[AppConfig, bool] = {}
+"""Used for system check"""
+
+def _get_apps_with_deffered_registration_where_ready_was_not_called() -> Sequence[AppConfig]:
+	"""ALLOWED INTERNAL IMPORT"""
+	return tuple(func for func, called in _app_ready_func_was_called.items() if not called)
+
+
 # Reminder: prefix "_" means protected access mode, override by subclasses
 # is allowed
 class AdminRegistrar:
@@ -26,6 +34,10 @@ class AdminRegistrar:
 
 			config: Config | None = None
 		):
+		# For correct defer_registration (elsewhise AppConfig will be overrided by global 💀)
+		if app is AppConfig:
+			raise TypeError(f"app cannot be AppConfig, app should a AppConfig subclass")
+
 		# `or` return right if left is False. Empty dict and other stuff with
 		# defined __bool__ can be ignored, so i write this
 		# Was add when any used conf var was dublicated here to self vars
@@ -216,16 +228,16 @@ class AdminRegistrar:
 			else self._make_log_message(model, admin_class=admin_class)
 		)
 
-	def _resolve_default_admin_for(self, model: type[Model]) -> type[ModelAdmin]:
+	def get_default_admin(self, model: type[Model]) -> type[ModelAdmin]:
 		return self._conf.DEFAULT_ADMINS_RESOLVER(model, self._conf.ADMINS_FOR_MODELS)
 
-	def _resolve_admin_for(self, model: type[Model]) -> type[ModelAdmin]:
+	def _get_admin_for_model(self, model: type[Model]) -> type[ModelAdmin]:
 		if model in self._hidden_models:
 			return self._conf.HIDDEN_ADMIN_CLASS
 
 		return (
 			self._admins_for_models.get(model)
-			or self._resolve_default_admin_for(model)
+			or self.get_default_admin(model)
 		)
 
 	def _make_log_message(self,
@@ -257,10 +269,15 @@ class AdminRegistrar:
 
 		return f"{start_text} {middle_text} {ADMIN_COLOR}{typename(admin_class)}{Fore.RESET} admin class."
 
-	def _get_models_to_register(self) -> Iterator[type[Model]]:
+	def _get_app_label(self) -> str:
 		app_class = self._app_class
-		label = getattr(app_class, "label", None) or app_class.name.rpartition(".")[2]
-		return apps.get_app_config(label).get_models()
+		return getattr(app_class, "label", None) or app_class.name.rpartition(".")[2]
+
+	def _get_app(self) -> AppConfig:
+		return apps.get_app_config(self._get_app_label())
+
+	def _get_models_to_register(self) -> Iterator[type[Model]]:
+		return self._get_app().get_models()
 
 	def _log_registering(self, msg: object) -> None:
 		_logger.log(self._conf.REGISTERING_LOG_LEVEL, msg)
@@ -272,18 +289,12 @@ class AdminRegistrar:
 				f'for {self._app_class.name} app.'
 			)
 
-		self._log_registering(
-			f'\n-- Start {self._conf.REGISTERING_LOG_COLORS.app}'
-			f'{self._app_class.name}{Fore.RESET} registration -------'
-		)
-
 		for model_class in self._get_models_to_register():
 			if model_class in self._excluded_models:
 				self._log_registering(self._make_log_message(model_class, was="excluded"))
 				continue
 
-			admin_class = self._resolve_admin_for(model_class)
-
+			admin_class = self._get_admin_for_model(model_class)
 			self._try_register_on_site(model_class, admin_class)
 
 		self._registration_performed = True
@@ -312,13 +323,21 @@ class AdminRegistrar:
 				f'AdminRegistrar for {self._app_class.name} app.'
 			)
 
-		original_ready = self._app_class.ready
+		# will catched in new_ready closure and will used for _app_ready_func_was_called.
+		# needs to store actual self._app_class, because technically it's can changed
+		# so leads to bug
+		# (i think it's overengineering, but i like to know how python works)
+		app_class = self._app_class
+		original_ready = app_class.ready
 		registrar = self
 
 		@wraps(original_ready)
 		def new_ready(self: AppConfig): # name `self` is required for type matching
+			_app_ready_func_was_called[app_class] = True
 			original_ready(self)
 			registrar.register()
 
-		self._app_class.ready = new_ready
+		_app_ready_func_was_called[app_class] = False
+		app_class.ready = new_ready
+
 		self._registration_is_deferred = True
