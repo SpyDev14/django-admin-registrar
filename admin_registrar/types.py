@@ -112,3 +112,5 @@ class AdminRegistry(Protocol):
 			model_class: Model to check.
 		"""
 		...
+
+type ModelOrMixinClass = type[Model] | type[object] # Mixins can nest other mixins

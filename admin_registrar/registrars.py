@@ -14,7 +14,7 @@ from admin_registrar.conf import config as global_conf, Config
 _logger = logging.getLogger(__name__)
 _TInline = TypeVar('_TInline', bound=type[options.InlineModelAdmin])
 
-_app_ready_func_was_called: MutableMapping[AppConfig, bool] = {}
+_app_ready_func_was_called: MutableMapping[type[AppConfig], bool] = {}
 """Used for system check"""
 
 def _get_apps_with_deffered_registration_where_ready_was_not_called() -> Sequence[AppConfig]:
@@ -324,7 +324,7 @@ class AdminRegistrar:
 			)
 
 		# will catched in new_ready closure and will used for _app_ready_func_was_called.
-		# needs to store actual self._app_class, because technically it's can changed
+		# needs to store actual registrar._app_class, because technically it's can changed
 		# so leads to bug
 		# (i think it's overengineering, but i like to know how python works)
 		app_class = self._app_class
@@ -333,6 +333,7 @@ class AdminRegistrar:
 
 		@wraps(original_ready)
 		def new_ready(self: AppConfig): # name `self` is required for type matching
+			assert type(self) is app_class
 			_app_ready_func_was_called[app_class] = True
 			original_ready(self)
 			registrar.register()

@@ -1,3 +1,4 @@
+# Inspired by SpaceStation14 CVarDef
 from dataclasses import dataclass, is_dataclass
 from typing import (
 	Callable, Generic, Mapping, NoReturn, Sequence, TypeAlias,
