@@ -1,5 +1,5 @@
 from itertools import count
-from typing import Any, Iterable, Mapping, Self, Sequence
+from typing import Any, Iterable, Literal, Mapping, Protocol, Self, Sequence, final
 from abc import ABC, abstractmethod
 
 from django.utils.module_loading import import_string
@@ -39,29 +39,113 @@ def first_mro_match_resolver(model_class: type[Model], default_admins_for_models
 			return parsed[cls]
 	return ModelAdmin
 
-# Inspired by SpaceStation14 StyleSelector
-# class BaseRule(ABC):
-# 	@abstractmethod
-# 	def is_match(self, model: type[Model]) -> bool: ...
+# @final
+# class SelectorSpecificity(Comparable["SelectorSpecificity"]):
+# 	# __slots__ = ("_")
+# 	def __init__(self, *, types: Sequence[ModelOrMixinClass]):
+# 		self._types = types
 
-# class IsInstanceRule(BaseRule):
-# 	__slots__ = ("_type",)
-# 	def __init__(self, type: type[Model]):
-# 		self._type = type
+# 	def _compare(self, other: "SelectorSpecificity") -> Literal[-1, 0, 1]:
+# 		left_specificity = sum(map(self._get_model_specificity, self._types))
+# 		right_specificity = sum(map(self._get_model_specificity, other._types))
 
-# 	def is_match(self, model: type[Model]) -> bool:
-# 		return isinstance(model, self._type)
+# 		if left_specificity > right_specificity:
+# 			return 1
+# 		if left_specificity < right_specificity:
+# 			return -1
 
-# class BaseOperationRule(BaseRule):
-# 	__slots__ = ("_left", "_right")
+# 		return 0
 
-# 	def __init__(self, left: BaseRule, right: BaseRule):
-# 		self._left = left
-# 		self._right = right
+# 	def __eq__(self, value) -> bool:
+# 		if not isinstance(value, SelectorSpecificity):
+# 			raise TypeError(f"SelectorSpecificity.__eq__ does not supported for type {typename(value)}")
 
-# class AndRule(BaseOperationRule):
-# 	def is_match(self, model: type[Model]) -> bool:
-# 		return self._left.is_match(model) and self._right.is_match(model)
+# 		return self._compare(value) == 0
+
+# 	def __gt__(self, other) -> bool:
+# 		if not isinstance(other, SelectorSpecificity):
+# 			raise TypeError(f"SelectorSpecificity.__gt__ does not supported for type {typename(other)}")
+
+# 		return self._compare(other) == 1
+
+# 	def __add__(self, other):
+# 		if not isinstance(other, SelectorSpecificity):
+# 			raise TypeError(f"SelectorSpecificity.__add__ does not supported for type {typename(other)}")
+
+# 		new_types = [*self._models_and_mixins_classess, *other._models_and_mixins_classess]
+# 		return SelectorSpecificity(new_types)
+
+class SelectorSpecificity(Comparable["SelectorSpecificity"], Protocol):
+	def __add__(self, other: "SelectorSpecificity"): ...
+
+class BaseSelector(ABC):
+	@abstractmethod
+	def is_match(self, model: Model) -> bool: ...
+
+	@property
+	def specificity(self) -> SelectorSpecificity: ...
+
+class IsInstanceRule(BaseSelector):
+	__slots__ = ("_type",)
+	def __init__(self, type: ModelOrMixinClass):
+		self._type = type
+
+	def is_match(self, model: Model) -> bool:
+		return isinstance(model, self._type)
+
+	@property
+	def specificity(self) -> SelectorSpecificity:
+		root_type: type = Model if issubclass(self._type, Model) else object
+		count = 0
+		for base in self._type.mro():
+			if base is root_type:
+				break
+			count += 1
+		return count
+
+class BaseCombinator(BaseSelector):
+	__slots__ = ("_left", "_right")
+	def __init__(self, left: BaseSelector, right: BaseSelector):
+		self._left = left
+		self._right = right
+
+	@property
+	def specificity(self) -> SelectorSpecificity:
+		return self._left.specificity + self._right.specificity
+
+class AndCombinator(BaseCombinator):
+	def is_match(self, model: Model) -> bool:
+		return self._left.is_match(model) and self._right.is_match(model)
+
+class SelectorParser:
+	_AND_COMBINATOR = "+"
+
+	def parse_string(self, raw: str) -> BaseSelector:
+		# NOTE: rework when add other combinators
+		models: list[ModelOrMixinClass] = []
+		import_paths: Iterable[str] = (p.strip() for p in raw.split(self._AND_COMBINATOR))
+		for i, path in enumerate(import_paths):
+			if len(path) == 0:
+				raise ValueError(f"Got empty path at {i} token. Raw is: {raw}.")
+
+			imported = import_string(path)
+			if not isinstance(imported, type) or not issubclass(imported, Model):
+				raise ValueError(f"Awaited Model or mixin class, import {path} returns: {typename(imported)}")
+
+			models.append(imported)
+
+		if len(models) == 0:
+			raise ValueError(f"Awaited Model or mixin class import path, got empty string")
+		if len(models) == 1:
+			return IsInstanceRule(models[0])
+
+		out_selector = AndCombinator(IsInstanceRule(models[0]), IsInstanceRule(models[1]))
+		for i in range(2, len(models)-1):
+			# left / right arg position does not matter
+			# but isinstance at first works faster
+			out_selector = AndCombinator(models[i], out_selector)
+
+		return out_selector
 
 # ModelX1(TimestampedMixin, PagedModel)
 # ModelX2(PagedModel, TimestampedMixin)
@@ -88,79 +172,6 @@ def first_mro_match_resolver(model_class: type[Model], default_admins_for_models
 # "SpecialOrderedModel" : "SpecialOrderedModelAdmin"
 # ModelC -> ModelC(TimestampedMixinAdmin, SpecialOrderedModelAdmin, UniqueNamedModelAdmin)
 
-# Shall be refactored on add other operators
-class ModelSelectorSpecificity(Comparable["ModelSelectorSpecificity"]):
-	def __init__(self, *, models: Sequence[type[Model]], mixins: Sequence[type[object]]):
-		self._models = models
-		self._mixins = mixins
 
-	def __eq__(self, value) -> bool:
-		return compare_iterables(self._all_models_rule, value._all_models_rule)
-
-	def __gt__(self, other) -> bool:
-		if len(self._all_models_rule) > len(other._all_models_rule):
-			return True
-
-	@staticmethod
-	def _get_model_specificity(model: ModelOrMixinClass) -> int:
-		root_type = Model if issubclass(model, Model) else object
-		count = 0
-		for base in model.mro():
-			if base is root_type:
-				break
-			count += 1
-		return count
-
-class ModelSelector:
-	def __init__(self, *, all_rule: Sequence[ModelOrMixinClass]):
-		self._all_rule = all_rule
-
-	@staticmethod
-	def get_help() -> str:
-		return """
-		Example: models.Model1 + models.Model2 + mixins.SomeMixin
-		Will catch model, with bases (models.Model1, models.Model2).
-		""".strip()
-
-	AND_OP = "+"
-	@classmethod
-	def parse(cls, raw: Any) -> Self:
-		if not isinstance(raw, str):
-			raise TypeError(f"Awaited str, got: {typename(raw)}")
-
-		import_paths: Iterable[str] = (p.strip() for p in raw.split(cls.AND_OP))
-		models: Sequence[type[Model]] = []
-		for i, path in enumerate(import_paths):
-			if len(path) == 0:
-				raise ValueError(f"Got empty path at {i} token. Raw is: {raw}.")
-
-			imported = import_string(path)
-			if not isinstance(imported, type) or not issubclass(imported, Model):
-				raise ValueError(f"Awaited type[Model], import {path} return: {typename(imported)}")
-
-			models.append(imported)
-
-	def is_match(self, model: type[Model]) -> bool: ...
-	@property
-	def specificity(self) -> ModelSelectorSpecificity:
-		# Models:
-		# A, B, X, C(A), D(C), E(B)
-		# Models specificity:
-		# A - 1
-		# B - 1
-		# C - 2
-		# D - 3
-		# E - 2
-		# Rules specifiety:
-		# - "A + B + X" - 3
-		# - "D + E" - 5
-		# - "D + B" - 4
-		# - "C + E" - 4
-		# - "C + B" - 3
-		# - "A + E" - 3
-		# - "A + B" - 2
-		# Results:
-		...
-
-def specificable_match_resolver_v1(model_class: type[Model], default_admins_for_models: Any):
+def first_match_resolver(model_class: type[Model], default_admins_for_models: Any):
 	pass
