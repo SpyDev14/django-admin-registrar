@@ -13,17 +13,30 @@
 
 ## [0.4.0] - Unreleased
 ### ⚠️ Deprecated
-<!-- - `AdminRegistrar._resolve_admin_for` renamed to `AdminRegistrar._get_admin` with back compabillity. Old method marked as deprecated and will be removed at v1.0 -->
-<!-- - `AdminRegistrar._resolve_default_admin_for` renamed to `AdminRegistrar.get_default_admin` with back compabillity. Old method marked as deprecated and will be removed at v1.0 -->
+- `AdminRegistrar._resolve_admin_for` was renamed to `AdminRegistrar._get_admin` with back compabillity (marked as deprecated). Will be removed at v1.0.
+- `AdminRegistrar._resolve_default_admin_for` was renamed to `AdminRegistrar.get_default_admin` with back compabillity (marked as deprecated). Will be removed at v1.0.
+- `AdminRegistrar.exclude_inline` was renamed to exclude_from_inline with back compabillity (marked as deprecated). Will be removed at v1.0.
 
 ### 📛 Removed
 - "Start %app% registration" log was removed
 
-## [0.3.1] - 2026-11-17
+### 🐛 Fixed
+- `Config.ADMIN_REGISTRY` raw is importable now
+
+### 🔁 Changed
+- `Config.REGISTERING_LOG_LEVEL` raw now can be a string (level name, like "DEBUG")
+
+### ✨ Added
+- `first_match_resolver`
+- `AdminRegistrar.get_default_admin` method
+- `AdminRegistrar.hide_from_inline` method
+
+
+## [0.3.1]<!--  - 2026-11-17 -->
 ### 🐛 Fixed
 - Fixed "is hidden" detect in making log message in `AdminRegistrar._try_register_on_site`
 
-## [0.3.0] - 2026-11-16
+## [0.3.0]<!--  - 2026-11-16 -->
 ### 💥 Breaking Changes
 - `AdminRegistrar.__init__` kwargs dublicate `Config` cvars was removed, use `config` by `config.with_overrides(...)`.
 - `DefaultAdminsResolver` signature is changed. Was: `(type[Model]) -> type[ModelAdmin]`, now: `(type[Model], Any) -> type[ModelAdmin]`. Second arg (`Any`) is `config.ADMINS_FOR_MODELS`. `ADMINS_FOR_MODELS` now can be anything, and will be given as second arg to used default admins resolver.
@@ -50,22 +63,22 @@
 - Added check for unknown keys in `settings.ADMIN_REGISTRAR` config dict.
 - Added application init check validation of all given cvars (for fast fail).
 
-## [0.2.3] - 2026-11-16
+## [0.2.3]<!-- - 2026-11-16-->
 ### Fixed
 - `AdminRegistrar._get_models_to_register` now uses `self._app.label` instead `self._app.name` to get app, because `apps.get_app_config` store apps by `label`, not by `name`.
 
-## [0.2.2] - 2026-11-16
+## [0.2.2]<!-- - 2026-11-16-->
 Revoked because contain ctitical error
 
-## [0.2.1] - 2026-07-28
+## [0.2.1]<!-- - 2026-07-28-->
 ### 🐛 Fixed
 - Issue #2: `first_mro_match_resolver` now does not returning base `ModelAdmin` if seen some mixin in model mro.
 
-## [0.2.0] - 2026-07-23
+## [0.2.0]<!-- - 2026-07-23-->
 ### ✨ Added
 - Added registering log color configuration (now only for one app, i forgot add it to conf for default)
 
-## [0.1.0] - 2026-03-13
+## [0.1.0]<!-- - 2026-03-13-->
 ### ✨ Added
 - Added `AdminRegistrar` with core functionality
 - Added `first_mro_match_resolver` as default resolver
