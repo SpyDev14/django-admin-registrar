@@ -388,6 +388,17 @@ def _dataclass_processor(dataclass_ref: _TypeRef[_T]):
 		return cls(**params)
 	return processor
 
+def _logging_level_processor(raw, cvar: _CVarInfo) -> int:
+	if not isinstance(raw, (str, int)):
+		raise CVarTypeError(f"{cvar.name} should be str or int, got: {typename(raw)}.")
+
+	if isinstance(raw, int):
+		return raw
+
+	if (level := logging.getLevelNamesMapping().get(raw)) is None:
+		raise CVarValueError(f"Logging level by name \"{raw}\" does not exists.")
+
+	return level
 
 # MARK: Validators
 _ClassOrTupleOrRef: TypeAlias = type | _TypeRef | tuple[type | _TypeRef, ...]
@@ -479,6 +490,7 @@ class Config(_BaseConfig):
 		# factory way used because django settings can be overrided (like in tests)
 		# after this conf.py was imported
 		default_factory=lambda: logging.DEBUG if django_settings.DEBUG else logging.INFO,
+		processors=[_logging_level_processor],
 		validators=[_validate_is_instance(int)])
 	ADMIN_REGISTRY: _CVar[AdminRegistry] = _CVar(
 		default=django.contrib.admin.site,
