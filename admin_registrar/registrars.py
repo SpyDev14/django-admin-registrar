@@ -206,6 +206,23 @@ class AdminRegistrar:
 		for model in models:
 			self.hide(model)
 
+	def hide_from_inline(self, inline: _TInline) -> _TInline:
+		"""
+		Hide model what used in the given inline.
+
+		Example
+		-------
+		```python
+		@registrar.hide_from_inline
+		class ProductImageInline(TabularInline):
+			model = ProductImage
+		# instead
+		registrar.hide(ProductImage)
+		```
+		"""
+		self.hide(cast(type[Model], inline.model))
+		return inline
+
 	def _register_on_site(self, model: type[Model], admin_class: type[ModelAdmin]) -> None:
 		self._conf.ADMIN_REGISTRY.register(model, admin_class)
 
