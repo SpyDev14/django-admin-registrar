@@ -87,7 +87,7 @@ class AdminRegistrar:
 
 	def exclude_from_inline(self, inline: _TInline) -> _TInline:
 		"""
-		Exclude model who used in given inline.
+		Exclude model what used in the given inline.
 
 		Example
 		-------
@@ -99,7 +99,7 @@ class AdminRegistrar:
 		registrar.exclude(ProductImage)
 		```
 		"""
-		self.exclude(inline.model) # type: ignore // model is class var, but not annotated as it
+		self.exclude(cast(type[Model], inline.model))
 		return inline
 
 	def set_admin_for_model(self, model: type[Model], admin_class: type[ModelAdmin]):
@@ -112,7 +112,7 @@ class AdminRegistrar:
 		registrar.set_admin_for_model(Product, ProductAdmin)
 		```
 
-		Exists for excluding something like this:
+		Needs for avoid something like this:
 		```
 		registrar.set_for_model(Product)(ProductAdmin)
 		```
