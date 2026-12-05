@@ -88,6 +88,36 @@ class _BaseConfig:
 		self.__set_override(cvar, value)
 
 	def with_raw_overrides(self, overrides: Mapping["_CVar[Any]", Any]):
+		"""
+		Makes a config copy with given raw overrides. "Raw" means it's will be
+		processed, like in `settings.py`.
+
+		Example:
+		```python
+			class Config:
+				HIDEN_ADMIN: CVar[type[ModelAdmin]] = CVar(
+					processers=[importable_processer], ...)
+				ADMIN_REGISTRY: CVar[type[...]] = CVar(
+					processers=[importable_processer], ...)
+				SOMETHING: CVar[int] = CVar(...)
+
+
+			config.HIDEN_ADMIN # <class 'HidenAdmin'>
+			config.ADMIN_REGISTRY # (admin.site from django)
+			config.SOMETHING # 5
+
+			new_config = config.with_raw_overrides({
+				Config.HIDEN_ADMIN: "tests.admin.TestHidenAdmin",
+				Config.SOMETHING: 42, # Have no processers, so can be everywhere
+			}).with_overrides({ # can be combined with direct overrides
+				Config.ADMIN_REGISTRY: test_registry,
+				Config.SOMETHING: 42, # Have no processers, so can be everywhere
+			}),
+			new_config.HIDEN_ADMIN # <class 'TestHidenAdmin'>
+			new_config.ADMIN_REGISTRY # (test_registry)
+			new_config.SOMETHING # 42
+		```
+		"""
 		instance = copy(self)
 
 		for cvar, raw_value in overrides.items():
@@ -96,6 +126,35 @@ class _BaseConfig:
 		return instance
 
 	def with_overrides(self, overrides: Mapping["_CVar[Any]", Any]) -> Self:
+		"""
+		Makes a config copy with given overrides without value processing.
+
+		Example:
+		```python
+			class Config:
+				HIDEN_ADMIN: CVar[type[ModelAdmin]] = CVar(
+					processers=[importable_processer], ...)
+				ADMIN_REGISTRY: CVar[type[...]] = CVar(
+					processers=[importable_processer], ...)
+				SOMETHING: CVar[int] = CVar(...)
+
+
+			config.HIDEN_ADMIN # <class 'HidenAdmin'>
+			config.ADMIN_REGISTRY # (admin.site from django)
+			config.SOMETHING # 5
+
+			new_config = config.with_overrides({
+				Config.HIDEN_ADMIN: TestHidenAdmin,
+				Config.SOMETHING: 42, # Have no processers, so can be everywhere
+			}).with_raw_overrides({ # can be combined with prepared overrides
+				Config.ADMIN_REGISTRY: "tests.admin.test_registry",
+				Config.SOMETHING: 42, # Have no processers, so can be everywhere
+			}),
+			new_config.HIDEN_ADMIN # <class 'TestHidenAdmin'>
+			new_config.ADMIN_REGISTRY # (test_registry)
+			new_config.SOMETHING # 42
+		```
+		"""
 		instance = copy(self)
 
 		for cvar, value in overrides.items():
