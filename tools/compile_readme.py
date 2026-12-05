@@ -5,12 +5,17 @@ from io import BufferedReader
 
 TOOLS_DIR = Path(__file__).parent
 BASE_DIR = TOOLS_DIR.parent
-TEMPLATE_PATH = TOOLS_DIR / "compile_readme-template.txt"
 
 README_PATH = BASE_DIR / "README.md"
 EN_README_PATH = BASE_DIR / "README-en.md"
 RU_README_PATH = BASE_DIR / "README-ru.md"
 
+TEMPLATE = """
+# Django Admin Registrar
+Has russian-localed README: [README-ru.md](https://github.com/SpyDev14/django-admin-registrar/blob/master/README-ru.md)
+
+{en_content}
+""".lstrip()
 
 @dataclass
 class ReadmesContent:
@@ -44,20 +49,13 @@ def _load_readmes_content() -> ReadmesContent:
 	)
 
 def main():
-	if not TEMPLATE_PATH.exists():
-		print(f"error: {TEMPLATE_PATH.relative_to(BASE_DIR)} does not exists.")
-		exit(1)
-
-	with open(TEMPLATE_PATH, mode="rb") as file:
-		template = file.read().decode()
-
 	curr_content = _load_readmes_content()
 
 	context = {
 		'en_content': curr_content.en,
 		'ru_content': curr_content.ru,
 	}
-	compiled = template.format(**context)
+	compiled = TEMPLATE.format(**context)
 
 	with open(README_PATH, mode="wb") as file:
 		file.write(compiled.encode())
