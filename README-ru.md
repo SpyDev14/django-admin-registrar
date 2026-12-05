@@ -5,45 +5,82 @@
 
 ## О пакете
 Пакет предназначен для упрощения регистрации моделей в админ-панели Django, а именно для:
-1. Минимизации boiler-plate кода (никаких 10 повторяющихся для каждой модели `@register` + `class MyOrderedModelAdmin(OrderedModelAdmin)`)
-2. (более глобальная задача) фиксации правил применяемых админ-классов для моделей. То есть вместо того, чтобы помнить каждый раз про использование `OrderedModelAdmin` для всех наследников `OrderedModel` один в раз в проекте указать "использовать `OrderedModelAdmin` для всех наследников `OrderedModel`.
+1. Минимизации boiler-plate кода (никаких 10 повторяющихся `@register` + `class MyOrderedModelAdmin(OrderedModelAdmin)` для каждой модели)
+2. Более глобальная (архитектурная) задача: декларация правил применяемых админ-классов для моделей. То есть вместо того, чтобы помнить каждый раз про использование `OrderedModelAdmin` для всех наследников `OrderedModel` один в раз в проекте указать "использовать `OrderedModelAdmin` для всех наследников `OrderedModel`.
 
 ### До
 ```python
-@register
+# admin.py
+@register(SiteSettings)
+class SiteSettingsAdmin(SingletonAdmin):
+    pass
+
+@register(CompanyInfo)
+class CompanyInfoAdmin(SingletonAdmin):
+    pass
+
+@register(Catalog)
+class CatalogAdmin(PagedModelAdmin, MPTTModelAdmin):
+    pass
+
+@registrer(Facility)
+class FacilityAdmin(PagedModelAdmin, OrderedModelAdmin):
+    pass
+
+# <ещё 10 простых регистраций>
+
+class ProductCharacteristicInline(TabularInline):
+    model = ProductCharacteristic
+
+@register(Product)
+class ProductAdmin(PagedModelAdmin):
+    inlines = [ProductCharacteristicInline]
+
+# <остальные регистрации>
 ```
 
 ### После
 ```python
-
-```
-
-С первой задачей проект справляется отлично (не нужно регистрировать каждую модель отдельно, можно просто указать класс по умолчанию, что особенно удобно при разработке), со второй пока частично (пока либо неявная регистрация модели админ-классом по умолчанию, либо явно указанный админ-класс). Для второго в будущем планируется реализовать функционал по типу "получить админ-класс по умолчанию для модели" и использовать его при наследовании кастомного админ-класса.
-
-This package simplifies the registration of Django models in the admin site. It registers all models of a given app (`AppConfig`), allowing you to define default admin classes (`ModelAdmin`) for models and avoid having to manually register each newly added model according to project-wide rules. For example, instead of manually registering every `SingletonModel` subclass (from `django-solo`) with `SingletonModelAdmin`, you can specify in the package settings:
-
-```python
 # settings.py
 ADMIN_REGISTRAR = {
-    'ADMINS_FOR_MODELS': {
-        'solo.models.SingletonModel': 'solo.admin.SingletonModelAdmin'
+    "ADMINS_FOR_MODELS": {
+        # Все наследники PagedModel И MPTTModel
+        "shared.models.PagedModel + mptt.models.MPTTModel": "shared.admin.PagedMPTTModelAdmin",
+        # Все наследники PagedModel И OrderedModel
+        "shared.models.PagedModel + django_ordered_model.models.OrderedModel": "shared.models.OrderedPagedModelAdmin",
+        # Все наследники PagedModel
+        "shared.models.PagedModel": "shared.admin.PagedModelAdmin",
+        # Все наследники MPTTModel
+        "mptt.models.MPTTModel": "mptt.admin.MPTTModelAdmin",
+        # Все наследники OrderedModel
+        "django_ordered_model.models.OrderedModel": "shared.models.OrderedModelAdmin",
+        # Все наследники SingletonModel
+        "solo.models.SingletonModel": "solo.admin.SingletonAdmin",
     }
 }
-```
-```python
-# admin.py
-from admin_registrar import AdminRegistrar
-from src.apps.products.apps import ProductsConfig
 
-registrar = AdminRegistrar(ProductsConfig)
+# admin.py
+registrar = AdminRegistrar(YourAppConfig)
+
+@registrar.exclude_inline
+class ProductCharacteristicInline(TabularInline):
+    model = ProductCharacteristic
+
+@registrar.set_for_model(Product)
+class ProductAdmin(registrar.get_default_for(Product)): #
+    inlines = [ProductCharacteristicInline]
+
 registrar.register()
 ```
 
-Now, by default, all `SingletonModel` subclasses will be registered with `SingletonModelAdmin`.
+### Методы `AdminRegistrar`
+- `exclude_model(type[Model])`: исключает модель из регистрации
+- `exclude_from_inline(type[InlineModelAdmin])`: исключит модель используемую этим инлайном.
+- `set_for_model(type[Model])(type[ModelAdmin])`: Декоратор, устанавливает переданный админ-класс как конкретный класс для этой модели. В противном случае, при регистрации будет использован админ-класс "по умолчанию" (на основе `ADMINS_FOR_MODELS`).
+- `get_default_admin(type[Model])`: Возвращает админ-класс по умолчанию для переданной модели. Можно использовать при наследовании в сочетании с `set_for_model`.
 
-The package also offers an additional feature: "hidden models". This is a special shortcut for registering a model with `HiddenAdmin` – a custom admin class that registers the model in the admin panel but does not display it in the list, allowing all CRUD operations on the model without cluttering the main model list. This is useful when you have models like "Product Characteristic Type" and "Product Characteristic" that are only used within a product, and you want to create/edit/delete them from the product change form.
-
-For configuring autoregister `AdminRegistrar` has too many methods (and decorators). Enjoy!
+### Отдельная фича – "скрытые модели"
+Если вы хотите добавить эндпоинты для взаимодействия с моделью через админ-панель, но не хотите, чтобы она там отображалась
 
 ## Крупный релиз v0.3!
 ### ✨ Добавлено
