@@ -139,8 +139,3 @@ cython_debug/
 
 # Vim
 *.swp
-
-
-# Tempoary, 'cause tests in develop
-tests
-!*/tests
