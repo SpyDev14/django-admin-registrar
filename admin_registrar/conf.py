@@ -482,6 +482,7 @@ class Config(_BaseConfig):
 		validators=[_validate_is_instance(int)])
 	ADMIN_REGISTRY: _CVar[AdminRegistry] = _CVar(
 		default=django.contrib.admin.site,
+		processors=[_importable_processor],
 		validators=[_validate_is_instance(AdminRegistry)])
 
 # MARK: Public API
