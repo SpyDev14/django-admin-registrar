@@ -1,5 +1,5 @@
 from functools import wraps
-from typing import Callable, Iterable, Iterator, Literal, Mapping, MutableMapping, MutableSet, Sequence, TypeVar
+from typing import Callable, Iterable, Iterator, Literal, Mapping, MutableMapping, MutableSet, Sequence, TypeVar, cast
 import logging
 
 from django.contrib.admin import ModelAdmin, options
@@ -81,14 +81,18 @@ class AdminRegistrar:
 		for model in models:
 			self.exclude(model)
 
+	@deprecated("Use exclude_from_inline instead. Will be removed at v1.0.0")
 	def exclude_inline(self, inline: _TInline) -> _TInline:
+		return self.exclude_from_inline(inline)
+
+	def exclude_from_inline(self, inline: _TInline) -> _TInline:
 		"""
 		Exclude model who used in given inline.
 
 		Example
 		-------
 		```python
-		@registrar.exclude_inline
+		@registrar.exclude_from_inline
 		class ProductImageInline(TabularInline):
 			model = ProductImage
 		# instead
