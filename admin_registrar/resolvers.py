@@ -9,6 +9,7 @@ from django.db.models import Model
 from admin_registrar.internal.itertools import compare_iterables
 from admin_registrar.internal.types import Comparable
 from admin_registrar.internal import typename
+from admin_registrar.utils.importing import import_admin_class, import_model_class, import_object
 from admin_registrar.types import ModelOrMixinClass
 
 
@@ -30,7 +31,7 @@ def first_mro_match_resolver(model_class: type[Model], default_admins_for_models
 		if not isinstance(value, str):
 			raise TypeError(f"{base_err_msg}, got mapping where value is {typename(value)} (position is {i}).")
 
-		parsed[import_string(key)] = import_string(value)
+		parsed[import_model_class(key)] = import_admin_class(value)
 
 	for cls in model_class.mro():
 		if not issubclass(cls, Model):
