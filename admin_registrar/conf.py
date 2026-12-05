@@ -328,7 +328,7 @@ class _CVar(Generic[_T]):
 			" of config with local override."
 		)
 
-
+# MARK: Errors
 # Special errors for processors & validators
 class CVarTypeError(TypeError):
 	"""ALLOWED INTERNAL IMPORT"""
@@ -380,12 +380,12 @@ def _dataclass_processor(dataclass_ref: _TypeRef[_T]):
 			)
 		params: Mapping[str, Any] = raw
 
-		dataclass = dataclass_ref.resolve()
+		cls = dataclass_ref.resolve()
 		# different (raise/assert): raw specified by user, dataclass specified here, in Config definition
 		# reminder for readers: assert does'nt work in production (`python -O`)
-		assert isinstance(dataclass, type) and is_dataclass(dataclass)
+		assert isinstance(cls, type) and is_dataclass(cls)
 
-		return dataclass(**params)
+		return cls(**params)
 	return processor
 
 
@@ -451,7 +451,9 @@ def _validate_value_in(enum: ReadOnlySet[_T]):
 
 
 # MARK: Config def
-_RegisteringLogColorsTypeRef = _TypeRef["RegisteringLogColors"]('admin_registrar.dataclasses.RegisteringLogColors')
+_RegisteringLogColorsTypeRef = _TypeRef["RegisteringLogColors"](
+	'admin_registrar.dataclasses.RegisteringLogColors')
+
 class Config(_BaseConfig):
 	ADMINS_FOR_MODELS: _CVar[Any] = _CVar(
 		default_factory=dict,
@@ -468,13 +470,14 @@ class Config(_BaseConfig):
 	ENABLE_COLORED_LOGS: _CVar[bool] = _CVar(
 		default=True,
 		validators=[_validate_is_instance(bool)])
+	# I just like justify configurations
 	REGISTERING_LOG_COLORS: _CVar["RegisteringLogColors"] = _CVar(
 		raw_default={},
 		processors=[_dataclass_processor(_RegisteringLogColorsTypeRef)],
 		validators=[_validate_is_instance(_RegisteringLogColorsTypeRef)])
 	REGISTERING_LOG_LEVEL: _CVar[int] = _CVar(
-		# factory way used because django_settings.DEBUG overrided in some context
-		# and conf.py can be imported before this override
+		# factory way used because django settings can be overrided (like in tests)
+		# after this conf.py was imported
 		default_factory=lambda: logging.DEBUG if django_settings.DEBUG else logging.INFO,
 		validators=[_validate_is_instance(int)])
 	ADMIN_REGISTRY: _CVar[AdminRegistry] = _CVar(
