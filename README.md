@@ -1,5 +1,5 @@
 # Django Admin Registrar
-> Has russian-locale readme version below / Есть версия на русском языке ниже
+Has russian-localed README: [README-ru.md](https://github.com/SpyDev14/django-admin-registrar/blob/master/README-ru.md)
 
 1. [Last changes](#the-great-030-release-is-here)
 2. [About package](#about-package)
