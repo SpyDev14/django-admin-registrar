@@ -74,8 +74,8 @@ class _BaseConfig:
 		if self.__overrides is None:
 			self.__overrides = {}
 
-		# and for context: i add CVar._validate_value TOO long times ago add overriding
-		# "this is named good arhitecture" ;)
+		# and for context: i add CVar._validate_value TOO long time ago before
+		# overriding was add
 		cvar._validate_value(value)
 		self.__overrides[cvar] = value
 		self.__invalidate_cache(cvar)
