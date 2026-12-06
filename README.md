@@ -1,6 +1,6 @@
 # Django Admin Registrar
 > [!note]
-> Has russian-localed README: [README-ru.md](https://github.com/SpyDev14/django-admin-registrar/blob/master/README-ru.md)
+> Has russian-localed README: [README-ru.md](https://github.com/SpyDev14/django-admin-registrar/blob/dev/README-ru.md)
 
 1. [About the package](#about-the-package)
 2. [Roadmap to v1.0](#roadmap-to-v10)
