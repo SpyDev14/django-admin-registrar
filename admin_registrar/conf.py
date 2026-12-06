@@ -53,16 +53,16 @@ class _TypeRef(Generic[_T]):
 
 class _BaseConfig:
 	# Kwarg needs for forbid directly creation (main reason)
-	def __init__(self, *, _root_config_dict_fact: Callable[[], Mapping[str, Any]]) -> None:
+	def __init__(self, *, _get_root_config_dict: Callable[[], Mapping[str, Any]]) -> None:
 		"""INTERNAL USE ONLY"""
-		self.__root_config_dict_fact = _root_config_dict_fact
+		self.__get_root_config_dict = _get_root_config_dict
 		self.__overrides: dict[_CVar, Any] | None = None
 		self.__raw_overrides: dict[str, Any] | None = None
 		self.__cvars_cache: dict[str, Any] = {}
 
 	def __copy__(self) -> Self:
 		cls = type(self)
-		instance = cls(_root_config_dict_fact=self.__root_config_dict_fact)
+		instance = cls(_get_root_config_dict=self.__get_root_config_dict)
 		if self.__overrides:
 			instance.__overrides = self.__overrides.copy()
 		return instance
@@ -174,7 +174,7 @@ class _BaseConfig:
 		if self.__raw_overrides is not None and key in self.__raw_overrides:
 			return self.__raw_overrides[key]
 
-		return self.__root_config_dict_fact().get(key, UNSET)
+		return self.__get_root_config_dict().get(key, UNSET)
 
 	def _get_cvar_value_from_cache(self, cvar: "_CVar[_T]") -> _T | UnsetT:
 		"""ALLOWED USE IN `_CVar`"""
@@ -498,4 +498,4 @@ class Config(_BaseConfig):
 		validators=[_validate_is_instance(AdminRegistry)])
 
 # MARK: Public API
-config = Config(_root_config_dict_fact=_get_config_dict)
+config = Config(_get_root_config_dict=_get_config_dict)
