@@ -12,7 +12,8 @@ RU_README_PATH = BASE_DIR / "README-ru.md"
 
 TEMPLATE = """
 # Django Admin Registrar
-Has russian-localed README: [README-ru.md](https://github.com/SpyDev14/django-admin-registrar/blob/master/README-ru.md)
+> [!note]
+> Has russian-localed README: [README-ru.md](https://github.com/SpyDev14/django-admin-registrar/blob/master/README-ru.md)
 
 {en_content}
 """.lstrip()
