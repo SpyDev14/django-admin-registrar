@@ -7,7 +7,6 @@ from typing import (
 from copy import copy
 import logging
 
-from django.utils.module_loading import import_string
 from django.contrib.admin import ModelAdmin
 from django.conf import settings as django_settings
 import django.contrib.admin
@@ -17,6 +16,7 @@ from admin_registrar.internal.types import one_or_seq_to_seq, ReadOnlySet
 from admin_registrar.internal import typename
 from admin_registrar.internal.verbose import verb_list
 from admin_registrar.types import DefaultAdminsResolver, AdminRegistry
+from admin_registrar.utils.importing import import_object
 
 if TYPE_CHECKING:
 	from admin_registrar.dataclasses import RegisteringLogColors
@@ -47,7 +47,7 @@ class _TypeRef(Generic[_T]):
 
 	def resolve(self) -> type[_T]:
 		if isinstance(self._class_or_import_path, str):
-			return cast(type[_T], import_string(self._class_or_import_path))
+			return cast(type[_T], import_object(self._class_or_import_path))
 		return self._class_or_import_path
 
 
@@ -343,7 +343,7 @@ def _importable_processor(raw, cvar: _CVarInfo):
 	if not isinstance(raw, str):
 		raise CVarTypeError(f"{cvar.name} should be a string, got: {typename(raw)}.")
 
-	try: return import_string(raw)
+	try: return import_object(raw)
 	except ImportError as ex:
 		raise CVarValueError(f"{cvar.name} should be a dotted module path to exists object, import is failed. Got: {raw}.") \
 			from ex
