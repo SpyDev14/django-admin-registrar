@@ -489,9 +489,7 @@ class Config(_BaseConfig):
 		processors=[_dataclass_processor(_RegisteringLogColorsTypeRef)],
 		validators=[_validate_is_instance(_RegisteringLogColorsTypeRef)])
 	REGISTERING_LOG_LEVEL: _CVar[int] = _CVar(
-		# factory way used because django settings can be overrided (like in tests)
-		# after this conf.py was imported
-		default_factory=lambda: logging.DEBUG if django_settings.DEBUG else logging.INFO,
+		default=logging.DEBUG,
 		processors=[_logging_level_processor],
 		validators=[_validate_is_instance(int)])
 	ADMIN_REGISTRY: _CVar[AdminRegistry] = _CVar(
