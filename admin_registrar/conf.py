@@ -216,10 +216,12 @@ class _CVar(Generic[_T]):
 	@overload
 	def __init__(self, *,
 		default: _T,
+		processors: Sequence[_CVarProcessor] = (),
 		validators: Sequence[_CVarValidator]): ...
 	@overload
 	def __init__(self, *,
 		default_factory: Callable[[], _T],
+		processors: Sequence[_CVarProcessor] = (),
 		validators: Sequence[_CVarValidator]): ...
 	@overload
 	def __init__(self, *,
