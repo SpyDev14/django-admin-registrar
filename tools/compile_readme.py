@@ -44,8 +44,8 @@ def _load_readmes_content() -> ReadmesContent:
 		ru_content = file.read().decode()
 
 	return ReadmesContent(
-		en=en_content,
-		ru=ru_content,
+		en=en_content.strip(),
+		ru=ru_content.strip(),
 	)
 
 def main():
