@@ -11,7 +11,7 @@
   -->
 
 
-## [0.4.0] - Unreleased
+## [0.4.0] (Unreleased)
 ### ⚠️ Deprecated
 - `AdminRegistrar._resolve_admin_for` was renamed to `AdminRegistrar._get_admin` with back compabillity (marked as deprecated). Will be removed at v1.0.
 - `AdminRegistrar._resolve_default_admin_for` was renamed to `AdminRegistrar.get_default_admin` with back compabillity (marked as deprecated). Will be removed at v1.0.
@@ -25,6 +25,7 @@
 
 ### 🔁 Changed
 - `Config.REGISTERING_LOG_LEVEL` raw now can be a string (level name, like "DEBUG")
+- `Config.REGISTERING_LOG_LEVEL` now `DEBUG` everytime by default. Not use `INFO` if `settings.DEBUG` is `False`.
 
 ### ✨ Added
 - `first_match_resolver`
